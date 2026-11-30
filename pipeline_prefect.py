@@ -5,6 +5,7 @@ pipeline_prefect.py : orchestration du pipeline ML (Churn) avec Prefect.
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
 from prefect import flow, get_run_logger, task
 
@@ -12,6 +13,8 @@ import model_pipeline as mp
 
 DATA_PATH = "Churn_Modelling.csv"
 MODEL_PATH = "classifier.joblib"
+REPO_URL = "https://github.com/rayansayari/ml-churn-prefect.git"
+REPO_DIR = "repo_clone"
 
 # Seuls nos fichiers sont analysés (sinon venv/ est scanné : très lent)
 CODE_FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
@@ -22,6 +25,16 @@ def _run(cmd) -> None:
 
 
 # ---------------- Tasks données / modèle ----------------
+@task(name="git-clone")
+def git_clone() -> None:
+    """Récupère le projet depuis le repo distant (clone ou pull)."""
+    if Path(REPO_DIR).exists():
+        _run(["git", "-C", REPO_DIR, "pull", "--ff-only"])
+    else:
+        _run(["git", "clone", REPO_URL, REPO_DIR])
+    get_run_logger().info("Project fetched from remote repository.")
+
+
 @task(name="install-dependencies")
 def install_dependencies() -> None:
     """Installe les dépendances de requirements.txt."""
@@ -122,6 +135,7 @@ def flow_evaluate() -> None:
 
 @flow(name="all", log_prints=True)
 def flow_all() -> None:
+    git_clone()  # première étape : récupération du projet
     flow_code()  # étapes code avant la préparation des données
     x_train, x_test, y_train, y_test = prepare_data_task()
     model = train_model_task(x_train, y_train)
