@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+classifier.joblib
+repo_clone/
