@@ -105,6 +105,25 @@ def unit_tests() -> None:
     _run([sys.executable, "-m", "pytest", "tests/", "-v"])
 
 
+# ---------------- Task API (atelier 4) ----------------
+@task(name="start-api")
+def start_api() -> None:
+    """Lance l'API FastAPI avec uvicorn (reste actif jusqu'à Ctrl+C)."""
+    get_run_logger().info("API disponible sur http://127.0.0.1:8000/docs")
+    _run(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8000",
+        ]
+    )
+
+
 # ---------------- Flows ----------------
 @flow(name="install", log_prints=True)
 def flow_install() -> None:
@@ -143,8 +162,14 @@ def flow_all() -> None:
     evaluate_model_task(model, x_test, y_test)
 
 
+@flow(name="api", log_prints=True)
+def flow_api() -> None:
+    start_api()
+
+
 FLOWS = {
     "install": flow_install,
+    "api": flow_api,
     "code": flow_code,
     "train": flow_train,
     "entrainement": flow_train,  # alias, comme dans le sujet
